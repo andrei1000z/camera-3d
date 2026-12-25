@@ -159,7 +159,7 @@ for(const el of[co,cp]){
 /* punctul din cameră atins cu degetul, din harta de adâncime */
 const hit=(x,y)=>{if(mode=='in'){const k=Math.tan(I.f*PI/360),r=unit(cross(fwd,[0,1,0])),u=cross(r,fwd),a=(x-vw/2)/(vh/2)*k,b=(vh/2-y)/(vh/2)*k,d=unit(fwd.map((v,i)=>v+a*r[i]+b*u[i])),[f,s,t]=dirFace(d),z=depthAt(panos[spot],f,s,t);return z>.05?ST[spot].p.map((v,i)=>v+d[i]*z):null}
  const TD=TOP.D&&TOP.D[furn?'f':'e'];if(mode=='top'&&TD){const q=frame(),u=(x-q.x)/q.w+.5,v=(y-q.y)/q.h+.5;if(u<0||v<0||u>=1||v>=1)return null;const D=TD,i=(Math.floor(v*D.h)*D.w+Math.floor(u*D.w))*4,z=(D.d[i]*256+D.d[i+1])/4000+TOP.z0,k=Math.tan(TOP.fov*PI/360),d=unit([(u*2-1)*k*TOP.w/TOP.h,-1,(v*2-1)*k]);return D.d[i]+D.d[i+1]?TOP.o.map((w,j)=>w+d[j]*z):null}return null};
-const tap=(x,y)=>{if(!measuring)return;const p=hit(x,y);if(!p)return;if(pts.length==2)pts=[];pts.push(p);if(pts.length==2){const d=num(Math.hypot(...sub(pts[0],pts[1])));$('#tM').textContent=d;say(d+'. Atinge iar ca să măsori altceva')}else say('m2');wake()};
+const tap=(x,y)=>{if(!measuring)return;const p=hit(x,y);if(!p)return;if(pts.length==2)pts=[];pts.push(p);if(pts.length==2){const d=num(Math.hypot(...sub(pts[0],pts[1]).map((v,i)=>i==1&&mode=='top'?0:v)));$('#tM').textContent=d;say(d+'. Atinge iar ca să măsori altceva')}else say('m2');wake()};
 
 /* ---------- butoane ---------- */
 const setM=v=>{measuring=v;press($('#ruler'),v);pts=[];say(v?'m1':mode);wake()};
