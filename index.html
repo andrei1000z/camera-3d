@@ -186,7 +186,7 @@ const setM=v=>{measuring=v;press($('#ruler'),v);pts=[];say(v?'m1':mode);wake()};
 const view=(v,now)=>{if(!ready)return;if(!now&&v!=mode&&!calm)fly={p:cam.position.clone(),q:cam.quaternion.clone(),f:cam.fov,t:performance.now(),ms:1300};last=performance.now();mode=v;G.k=O.k=1;O.x=O.y=0;goal=null;stick=[0,0];body.className=v;joy.hidden=v!='in'||mouse;document.querySelectorAll('#views button').forEach(b=>press(b,b.dataset.v==v));pts=[];say(measuring?'m1':v);wake()};
 document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>view(b.dataset.v));$('#ruler').onclick=()=>setM(!measuring);$('#bC').onclick=e=>{cotes=!cotes;press(e.currentTarget,cotes);wake()};
 say('out');size();window.__v={I,G,O,view,wake,free,tri:()=>R.info.render};
-if(!window.THREE)busy('Nu s-a încărcat. Verifică internetul și reîncarcă pagina.');else start().catch(e=>{console.error(e);busy('Nu s-a încărcat. Verifică internetul și reîncarcă pagina.')});
+if(!window.THREE)busy('Nu s-a încărcat. Verifică internetul și reîncarcă pagina.');else start().catch(e=>{console.error(e);busy(!R?'Browserul ăsta n-are grafică 3D pornită. Deschide linkul în Chrome sau Safari.':'Nu s-a încărcat. Verifică internetul și reîncarcă pagina.')});
 }
 </script>
 </body>
