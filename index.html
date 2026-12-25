@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Camera în 3D</title>
+<meta name="claude:search" content="O cameră de zi în seara de Crăciun, refăcută 3D la scară și randată fotorealist: masă întinsă, brad cu luminițe, vitrină cu porțelanuri, tablouri. O rotești ca pe o machetă, te uiți la 360° din patru locuri, o vezi de sus ca plan cu cote și măsori distanța dintre două puncte. Alte nume: tur virtual, plan 3D, dollhouse, panoramă 360.">
+<meta name="description" content="Intră în cameră, uită-te în jur la 360° sau rotește macheta.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2a1318">
+<meta property="og:title" content="Camera în 3D">
+<meta property="og:description" content="Intră în cameră, uită-te în jur la 360° sau rotește macheta.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://andrei1000z.github.io/camera-3d/">
+<meta property="og:image" content="https://andrei1000z.github.io/camera-3d/previzualizare.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a1318'/%3E%3Cpath d='M16 6 27 12v9L16 27 5 21v-9z' fill='none' stroke='%23f2c14e' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M5 12l11 6 11-6M16 18v9' fill='none' stroke='%23f2c14e' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2a1318;--deep:#1a0a0e;--ink:#fff4e4;--soft:#dcbfae;--gold:#f2c14e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.35 "Alegreya Sans","Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="out">
+<style>
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity .45s;cursor:grab}
+canvas:active{cursor:grabbing}
+canvas.off{opacity:0;pointer-events:none}
+#g{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#g line{stroke:var(--gold);stroke-width:2.5;stroke-linecap:round}
+#g circle{fill:var(--gold);stroke:var(--deep);stroke-width:1.5}
+header{position:fixed;top:0;left:0;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 0 calc(18px + env(safe-area-inset-left,0px));pointer-events:none;text-shadow:0 1px 10px #1a0a0ee0,0 0 3px #1a0a0e}
+h1{margin:0;font-size:46px;line-height:1;font-weight:800;letter-spacing:-.01em}
+header p{margin:4px 0 0;font-size:17px}
+header small{display:block;color:var(--soft);font-size:14px}
+.in h1{font-size:28px}.in header p,.in header small{display:none}
+.tag,.go{position:fixed;left:0;top:0;white-space:nowrap;will-change:transform}
+.tag{padding:2px 9px 3px;border-radius:5px;background:var(--gold);color:var(--deep);font-weight:800;pointer-events:none}
+.go{padding:0;min-width:64px;font-size:15px;font-weight:700;text-shadow:0 1px 5px #1a0a0e,0 0 2px #1a0a0e;display:grid;justify-items:center;gap:1px}
+.go i{width:26px;height:26px;border-radius:50%;background:#fff4e4e6;border:7px solid #f2c14e;box-shadow:0 1px 8px #1a0a0ecc}
+[hidden]{display:none!important}
+#load{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);padding:8px 16px 9px;border-radius:10px;background:#1a0a0ed0;font-size:17px;pointer-events:none;text-align:center}
+</style>
+<canvas id="o" tabindex="0" role="img" aria-label="Macheta camerei, văzută din exterior. Săgețile stânga și dreapta o rotesc."></canvas>
+<canvas id="c" class="off" tabindex="-1" role="img" aria-label="Camera la 360 de grade. Săgețile te întorc, plus și minus apropie."></canvas>
+<svg id="g" aria-hidden="true"></svg>
+<div id="pins"></div>
+<div class="tag" id="t0" hidden>3,53 m</div><div class="tag" id="t1" hidden>5,40 m</div><div class="tag" id="t2" hidden>2,49 m</div><div class="tag" id="tM" hidden></div>
+<header>
+<h1>19 m²</h1>
+<p>3,53 × 5,40 m, tavanul la 2,49 m</p>
+<small>Măsurat din poze, marjă ±1 m²</small>
+</header>
+<div id="load" role="status">Aprind lumina…</div>
+
+<style>
+.row{display:flex;gap:8px;align-items:center}
+.row button{flex:1;border-radius:9px;background:#1a0a0ec4;border:1.5px solid #dcbfae5c;padding:0 8px;font-weight:700;white-space:nowrap}
+.row button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--deep)}
+#tools{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px))}
+#tools button{padding:0 14px}
+footer{position:fixed;left:0;right:0;bottom:0;padding:0 max(14px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));display:grid;gap:8px;justify-items:center;pointer-events:none}
+footer>*{pointer-events:auto;width:100%;max-width:460px}
+#hint{margin:0;width:auto;padding:3px 11px 4px;border-radius:8px;font-size:15px;text-align:center;pointer-events:none}
+.in #hint{background:#1a0a0ea8}
+#views{gap:0;background:#1a0a0ee6;border-radius:12px;padding:4px}
+#views button{border:0;background:none;border-radius:9px;font-size:17px;min-height:46px}
+#views button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+.in #opts,.out #spots,.top #spots{display:none}
+</style>
+<div class="row" id="tools"><button id="ruler" aria-pressed="false">Măsoară</button></div>
+<footer>
+<p id="hint" aria-live="polite"></p>
+<div class="row" id="opts"><button id="bC" aria-pressed="true">Cote</button><button id="bF" aria-pressed="true">Mobilă</button></div>
+<div class="row" id="spots" role="group" aria-label="Locul din care te uiți"></div>
+<div class="row" id="views" role="group" aria-label="De unde te uiți"><button data-v="out" aria-pressed="true">De afară</button><button data-v="in" aria-pressed="false">Dinăuntru</button><button data-v="top" aria-pressed="false">De sus</button></div>
+</footer>
+
+<script src="cams.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), body=document.body, co=$('#o'), cp=$('#c'), svg=$('#g'), hint=$('#hint'), loadEl=$('#load');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, mouse=matchMedia('(hover:hover) and (pointer:fine)').matches, PI=Math.PI, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+/* metri; x de la peretele cu ușa (0) la cel cu ceasul, y în sus, z de la geam (0) la canapea */
+const W=3.53,L=5.40,H=2.49,{CAMS,FOV,TOP,ST}=window.ROOM,N=CAMS.length;
+let mode='out',cotes=true,furn=true,measuring=false,pts=[],vw=1,vh=1,spot='B';
+const dpr=()=>Math.min(devicePixelRatio||1,3), busy=t=>{loadEl.hidden=!t;if(t)loadEl.textContent=t}, press=(b,v)=>b.setAttribute('aria-pressed',v), num=v=>v.toFixed(2).replace('.',',')+' m';
+const HINT={out:mouse?'Trage ca să o rotești, apropie din rotiță':'Trage ca să o rotești, apropie cu două degete',in:'Trage ca să te uiți în jur, atinge un punct ca să mergi acolo',top:'Planul camerei, cu geamul sus',m1:'Atinge primul punct',m2:'Atinge al doilea punct'};
+const say=k=>{hint.textContent=HINT[k]||k};
+const img=src=>new Promise((ok,no)=>{const i=new Image();i.decoding='async';i.onload=()=>(i.decode?i.decode().catch(()=>{}):Promise.resolve()).then(()=>ok(i));i.onerror=no;i.src=src});
+
+/* ---------- desen peste imagine: cote, măsurătoare ---------- */
+const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
+const lens=(o,f,up,fov,w,h,cx,cy)=>{const r=unit(cross(f,up)),u=cross(r,f),k=h/2/Math.tan(fov/2);return p=>{const d=sub(p,o),z=dot(d,f);return[cx+dot(d,r)*k/z,cy-dot(d,u)*k/z,z]}};
+let P=()=>[0,0,-1];
+const seg=(a,b,o,f)=>{const A=dot(sub(a,o),f),B=dot(sub(b,o),f),e=.06;if(A<e&&B<e)return null;const m=t=>a.map((v,i)=>v+(b[i]-v)*t);return[A<e?m((e-A)/(B-A)):a,B<e?m((A-e)/(A-B)):b]};
+let eye=[0,0,0],fwd=[0,0,-1];
+const put=(el,x,y)=>{const w=el.offsetWidth,h=el.offsetHeight;el.style.transform=`translate(${clamp(x-w/2,6,vw-w-6).toFixed(1)}px,${clamp(y-h/2,6,vh-h-6).toFixed(1)}px)`};
+const marks=()=>{let s='';const line=(a,b,tag,ticks)=>{const q=seg(a,b,eye,fwd);tag.hidden=!q;if(!q)return;const A=P(q[0]),B=P(q[1]);s+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/>`;if(ticks){const l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,nx=-(B[1]-A[1])/l*7,ny=(B[0]-A[0])/l*7;for(const c of[A,B])s+=`<line x1="${c[0]-nx}" y1="${c[1]-ny}" x2="${c[0]+nx}" y2="${c[1]+ny}"/>`}else for(const c of[A,B])s+=`<circle cx="${c[0]}" cy="${c[1]}" r="6"/>`;put(tag,(A[0]+B[0])/2,(A[1]+B[1])/2)};
+ const T=[$('#t0'),$('#t1'),$('#t2')];if(cotes&&mode!='in'){if(mode=='top'){line([0,H,L+.30],[W,H,L+.30],T[0],1);line([W+.30,H,0],[W+.30,H,L],T[1],1);T[2].hidden=true}else{const x=eye[0]<W/2?-.42:W+.42,z=eye[2]>L/2?L+.42:-.6,xw=eye[0]<W/2?-.24:W+.24,zf=eye[2]>L/2?-.14:L+.05;line([0,0,z],[W,0,z],T[0],1);line([x,0,0],[x,0,L],T[1],1);line([xw,0,zf],[xw,H,zf],T[2],1)}}else T.forEach(t=>t.hidden=true);
+ const m=$('#tM');m.hidden=true;if(pts.length==2)line(pts[0],pts[1],m);else if(pts.length==1){const q=P(pts[0]);if(q[2]>.05)s+=`<circle cx="${q[0]}" cy="${q[1]}" r="6"/>`}svg.innerHTML=s};
+
+/* ---------- macheta și planul: imagini randate, rotite din deget ---------- */
+const x2=co.getContext('2d'), O={a:0,ga:0,k:1,x:0,y:0}, sets={o:[],e:[]}, tops={}; let bg='#2a1318',drag=false;
+const near=(s,i)=>{for(let d=0;d<=N/2;d++)for(const j of[i+d,i-d]){const q=s[(j%N+N)%N];if(q&&q.width)return q}return null};
+const area=()=>{const t=vw<960?108:14,b=164;return{x:0,y:t,w:vw,h:Math.max(200,vh-t-b)}};
+const frame=()=>{const r=area(),top=mode=='top',as=top?TOP.w/TOP.h:1,h=Math.min(r.h*(top?1:1.06),r.w/as)*O.k,w=h*as;return{w,h,x:r.x+r.w/2+O.x,y:r.y+r.h/2+O.y}};
+const paint=()=>{const d=dpr(),q=frame();x2.setTransform(d,0,0,d,0,0);x2.fillStyle=bg;x2.fillRect(0,0,vw,vh);x2.imageSmoothingQuality='high';const i=((Math.round(O.a)%N)+N)%N,im=mode=='top'?tops[furn?'f':'e']||tops.f:near(sets[furn?'o':'e'],i)||near(sets.o,i);if(im)x2.drawImage(im,q.x-q.w/2,q.y-q.h/2,q.w,q.h);
+ const c=mode=='top'?TOP:CAMS[i],o=c.o||c.slice(0,3),t=c.c||c.slice(3,6);eye=o;fwd=unit(sub(t,o));P=lens(o,fwd,mode=='top'?[0,0,-1]:[0,1,0],(mode=='top'?TOP.fov:FOV)*PI/180,q.w,q.h,q.x,q.y);marks()};
+const grab=async(s,dir,n)=>{const st=[];for(let k=N;k>=1;k=Math.floor(k/2)){for(let i=0;i<N;i+=k)if(!st.includes(i)&&(dir!='o'||ROOM.OK.includes(i)))st.push(i)}let done=0;const next=async()=>{while(st.length){const i=st.shift();if(!s[i]){s[i]={};try{s[i]=await img(`${dir}/${String(i).padStart(2,'0')}.jpg`)}catch(e){s[i]=null}}done++;if(mode=='out')wake()}};await Promise.all(Array.from({length:n},next))};
+
+/* ---------- 360° ---------- */
+const FACE=[[[0,0,-1],[1,0,0],[0,1,0]],[[1,0,0],[0,0,1],[0,1,0]],[[0,0,1],[-1,0,0],[0,1,0]],[[-1,0,0],[0,0,-1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,1]],[[0,-1,0],[1,0,0],[0,0,-1]]];
+let R=null,cam,panos={},ov,rt,fly=null; const I={yaw:0,pitch:0,f:80,gy:0,gp:0,gf:80};
+const gl=()=>{if(R)return true;if(!window.THREE)return false;try{R=new THREE.WebGLRenderer({canvas:cp,antialias:true})}catch(e){return false}R.autoClear=false;cam=new THREE.PerspectiveCamera(80,1,.03,30);const s=new THREE.Scene(),m=new THREE.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false});s.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),m));ov={s,m,c:new THREE.OrthographicCamera(-1,1,1,-1,0,1)};size();return true};
+const faceDir=(f,u,v)=>{const a=Math.tan(u*PI/4),b=Math.tan(v*PI/4),[x,r,p]=FACE[f];return unit([0,1,2].map(i=>x[i]+a*r[i]+b*p[i]))};
+const dirFace=d=>{const m=d.map(Math.abs),k=m[0]>=m[1]&&m[0]>=m[2]?(d[0]>0?1:3):m[1]>=m[2]?(d[1]>0?4:5):(d[2]>0?2:0),[x,r,p]=FACE[k],n=dot(d,x);return[k,Math.atan(dot(d,r)/n)*4/PI,Math.atan(dot(d,p)/n)*4/PI]};
+const depthAt=(p,f,u,v)=>{const D=p.D;if(!D)return 3;const n=D.n,x=clamp(Math.floor((u+1)/2*n),0,n-1),y=clamp(Math.floor((1-v)/2*n),0,n-1),i=((Math.floor(f/3)*n+y)*n*3+(f%3)*n+x)*4;return(D.d[i]*256+D.d[i+1])/4000};
+const shape=(p,f)=>{const n=72,pos=[],uv=[],ix=[];for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const u=i/n*2-1,v=j/n*2-1,d=faceDir(f,u,v),r=clamp(depthAt(p,f,u*.997,v*.997),.25,12);pos.push(d[0]*r,d[1]*r,d[2]*r);uv.push(i/n,j/n);if(i<n&&j<n){const k=j*(n+1)+i;ix.push(k,k+1,k+n+2,k,k+n+2,k+n+1)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);return g};
+const tex=i=>{const t=new THREE.Texture(i);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t};
+const pano=k=>{if(panos[k])return panos[k];const p=panos[k]={k,s:new THREE.Scene(),m:[],n:0,D:null,ready:null};p.ready=(async()=>{const[lo,de]=await Promise.all([img(`p/${k}l.jpg`),img(`p/${k}d.png`).catch(()=>null)]);if(de){const c=document.createElement('canvas');c.width=de.width;c.height=de.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(de,0,0);p.D={d:x.getImageData(0,0,c.width,c.height).data,n:de.height/2}}
+  const n=lo.height/2;for(let f=0;f<6;f++){const c=document.createElement('canvas');c.width=c.height=n;c.getContext('2d').drawImage(lo,(f%3)*n,Math.floor(f/3)*n,n,n,0,0,n,n);const m=new THREE.Mesh(shape(p,f),new THREE.MeshBasicMaterial({map:tex(c),side:THREE.DoubleSide,toneMapped:false}));m.position.set(...ST[k].p);m.frustumCulled=false;p.s.add(m);p.m.push(m)}
+  const st=ST[k],w=faceDir(0,0,0),look=[-Math.sin(st.yaw),0,-Math.cos(st.yaw)];p.hi=(async()=>{for(const f of[0,1,2,3,5,4].sort((a,b)=>dot(FACE[b][0],look)-dot(FACE[a][0],look))){try{const i=await img(`p/${k}${f}.jpg`),m=p.m[f].material;m.map.dispose();m.map=tex(i);m.needsUpdate=true;p.n++;wake()}catch(e){}}})()})();return p};
+const pins=$('#pins');
+const show=()=>{const st=ST[spot],p=panos[spot],now=performance.now();let k=1;if(fly){k=clamp((now-fly.t)/fly.ms,0,1);if(k>=1)fly=null}const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,at=fly?ST[fly.from].p.map((v,i)=>v+(st.p[i]-v)*e):st.p;
+ cam.fov=I.f;cam.position.set(...at);cam.rotation.set(I.pitch,I.yaw,0,'YXZ');cam.updateProjectionMatrix();cam.updateMatrixWorld();R.setRenderTarget(null);R.clear();const A=fly&&panos[fly.from];if(A&&A.m.length){R.render(A.s,cam);R.setRenderTarget(rt);R.clear();R.render(p.s,cam);R.setRenderTarget(null);ov.m.map=rt.texture;ov.m.opacity=clamp((e-.25)/.6,0,1);R.clearDepth();R.render(ov.s,ov.c)}else if(p&&p.m.length)R.render(p.s,cam);
+ const c=Math.cos(I.pitch);fwd=[-Math.sin(I.yaw)*c,Math.sin(I.pitch),-Math.cos(I.yaw)*c];eye=at;P=lens(eye,fwd,[0,1,0],I.f*PI/180,vw,vh,vw/2,vh/2);marks();
+ for(const b of pins.children){const q=ST[b.dataset.k],s=P([q.p[0],.95,q.p[2]]);b.hidden=!!fly||measuring||b.dataset.k==spot||s[2]<.3||s[0]<-20||s[0]>vw+20||s[1]<70||s[1]>vh-150;if(!b.hidden)b.style.transform=`translate(${(s[0]-32).toFixed(1)}px,${(s[1]-24).toFixed(1)}px)`}return!!fly};
+const goTo=async k=>{if(!gl()){say('Browserul ăsta nu poate afișa imaginea la 360°. Încearcă din Chrome sau Safari.');return}const p=pano(k),first=!p.m.length;if(first)busy('Intru în cameră…');try{await p.ready}catch(e){busy('');say('Nu s-a încărcat. Verifică internetul și mai încearcă.');delete panos[k];return}busy('');const from=spot;spot=k;document.querySelectorAll('#spots button').forEach(b=>press(b,b.dataset.k==k));pts=[];if(mode=='in'&&from!=k&&panos[from]&&panos[from].m.length&&!calm)fly={from,t:performance.now(),ms:1100};if(mode!='in'||from==k){I.yaw=I.gy=ST[k].yaw;I.pitch=I.gp=ST[k].pitch;I.f=I.gf=vw<vh?82:68}wake();return true};
+
+/* ---------- bucla de desen ---------- */
+let raf=0;const wake=()=>{if(!raf)raf=requestAnimationFrame(tick)};
+function tick(){raf=0;let more=false;if(mode=='in'){const k=calm?1:.28;for(const[a,b]of[['yaw','gy'],['pitch','gp'],['f','gf']]){const d=I[b]-I[a];I[a]+=d*k;if(Math.abs(d)>(a=='f'?.02:2e-4))more=true}if(R)more=show()||more}else{const g=drag?O.ga:Math.round(O.ga),d=g-O.a;O.a+=d*(calm?1:.30);if(Math.abs(d)>.01)more=true;else O.a=g;for(const b of pins.children)b.hidden=true;paint()}if(more)wake()}
+const size=()=>{vw=innerWidth;vh=innerHeight;const d=dpr();co.width=vw*d;co.height=vh*d;if(R){R.setPixelRatio(d);R.setSize(vw,vh,false);cam.aspect=vw/vh;rt&&rt.dispose();rt=new THREE.WebGLRenderTarget(vw*d,vh*d,{type:THREE.HalfFloatType})}wake()};
+addEventListener('resize',size);
+
+/* ---------- atingeri ---------- */
+const fp=new Map();let moved=0,t0=0,pin=0,mid=null;
+const lim=()=>{I.gp=clamp(I.gp,-1.35,1.35);I.gf=clamp(I.gf,26,96);O.k=clamp(O.k,1,4);const q=frame(),r=area(),mx=Math.max(0,(q.w-r.w*.7)/2)*(O.k>1),my=Math.max(0,(q.h-r.h*.7)/2)*(O.k>1);O.x=clamp(O.x,-mx,mx);O.y=clamp(O.y,-my,my)};
+for(const el of[co,cp]){
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture?.(e.pointerId);fp.set(e.pointerId,[e.clientX,e.clientY]);if(fp.size==1){moved=0;t0=e.timeStamp;drag=true;O.ga=O.a}pin=0;mid=null});
+ el.addEventListener('pointermove',e=>{const a=fp.get(e.pointerId);if(!a)return;const dx=e.clientX-a[0],dy=e.clientY-a[1];a[0]=e.clientX;a[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(moved<6&&fp.size<2)return;
+  if(fp.size==1){if(mode=='in'){const k=I.gf*PI/180/vh;I.gy+=dx*k;I.gp+=dy*k}else if(mode=='top'||O.k>1.3){O.x+=dx;O.y+=dy}else O.ga-=dx/Math.min(vw,700)*N*.9}
+  else{const p=[...fp.values()],b=p[1],d=Math.hypot(p[0][0]-b[0],p[0][1]-b[1]),c=[(p[0][0]+b[0])/2,(p[0][1]+b[1])/2];if(pin&&d){const k=d/pin;if(mode=='in')I.gf/=k;else{const q=frame(),z=clamp(O.k*k,1,4)/O.k;O.k*=z;O.x+=(q.x-c[0])*(z-1);O.y+=(q.y-c[1])*(z-1)}}if(mid&&mode!='in'){O.x+=c[0]-mid[0];O.y+=c[1]-mid[1]}pin=d;mid=c}
+  lim();wake()});
+ const up=e=>{if(!fp.delete(e.pointerId))return;pin=0;mid=null;if(!fp.size){drag=false;wake()}if(e.type=='pointerup'&&!fp.size&&moved<9&&e.timeStamp-t0<450)tap(e.clientX,e.clientY)};
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('contextmenu',e=>e.preventDefault());
+ el.addEventListener('wheel',e=>{e.preventDefault();const k=Math.exp(clamp(e.deltaY,-120,120)*.0014);if(mode=='in')I.gf*=k;else{const q=frame(),z=clamp(O.k/k,1,4)/O.k;O.k*=z;O.x+=(q.x-e.clientX)*(z-1);O.y+=(q.y-e.clientY)*(z-1)}lim();wake()},{passive:false});
+ el.addEventListener('keydown',e=>{const k=e.key;let d=1;if(mode=='in'){if(k=='ArrowLeft')I.gy+=.16;else if(k=='ArrowRight')I.gy-=.16;else if(k=='ArrowUp')I.gp+=.1;else if(k=='ArrowDown')I.gp-=.1;else if(k=='+'||k=='=')I.gf*=.9;else if(k=='-')I.gf*=1.1;else d=0}else if(k=='ArrowLeft')O.ga=Math.round(O.ga)+1;else if(k=='ArrowRight')O.ga=Math.round(O.ga)-1;else if(k=='+'||k=='=')O.k*=1.15;else if(k=='-')O.k/=1.15;else d=0;if(d){e.preventDefault();lim();wake()}});
+}
+/* punctul din cameră atins cu degetul, din harta de adâncime */
+const hit=(x,y)=>{if(mode=='in'){const k=Math.tan(I.f*PI/360),r=unit(cross(fwd,[0,1,0])),u=cross(r,fwd),a=(x-vw/2)/(vh/2)*k,b=(vh/2-y)/(vh/2)*k,d=unit(fwd.map((v,i)=>v+a*r[i]+b*u[i])),[f,s,t]=dirFace(d),z=depthAt(panos[spot],f,s,t);return z>.05?ST[spot].p.map((v,i)=>v+d[i]*z):null}
+ const TD=TOP.D&&TOP.D[furn?'f':'e'];if(mode=='top'&&TD){const q=frame(),u=(x-q.x)/q.w+.5,v=(y-q.y)/q.h+.5;if(u<0||v<0||u>=1||v>=1)return null;const D=TD,i=(Math.floor(v*D.h)*D.w+Math.floor(u*D.w))*4,z=(D.d[i]*256+D.d[i+1])/4000+TOP.z0,k=Math.tan(TOP.fov*PI/360),d=unit([(u*2-1)*k*TOP.w/TOP.h,-1,(v*2-1)*k]);return D.d[i]+D.d[i+1]?TOP.o.map((w,j)=>w+d[j]*z):null}return null};
+const tap=(x,y)=>{if(!measuring)return;const p=hit(x,y);if(!p)return;if(pts.length==2)pts=[];pts.push(p);if(pts.length==2){const d=num(Math.hypot(...sub(pts[0],pts[1])));$('#tM').textContent=d;say(d+'. Atinge iar ca să măsori altceva')}else say('m2');wake()};
+
+/* ---------- butoane ---------- */
+const setM=v=>{measuring=v;press($('#ruler'),v);pts=[];say(v?'m1':mode);wake()};
+const view=async v=>{if(v=='in'){cp.tabIndex=0;if(!await goTo(spot))return}if(v=='top'&&!tops.f){busy('Desenez planul…');try{tops.f=await img('t/f.jpg')}catch(e){}busy('');for(const w of['f','e'])img(`t/${w}d.png`).then(i=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);(TOP.D||(TOP.D={}))[w]={w:c.width,h:c.height,d:x.getImageData(0,0,c.width,c.height).data}}).catch(()=>{})}
+ if(v=='top'&&!furn&&!tops.e)tops.e=await img('t/e.jpg').catch(()=>null);mode=v;O.k=1;O.x=O.y=0;body.className=v;co.classList.toggle('off',v=='in');cp.classList.toggle('off',v!='in');document.querySelectorAll('#views button').forEach(b=>press(b,b.dataset.v==v));pts=[];if(measuring&&v=='out')setM(false);else say(measuring?'m1':v);wake()};
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>view(b.dataset.v));
+$('#ruler').onclick=async()=>{const v=!measuring;if(v&&mode=='out')await view('top');setM(v)};
+$('#bC').onclick=e=>{cotes=!cotes;press(e.currentTarget,cotes);wake()};
+$('#bF').onclick=async e=>{furn=!furn;press(e.currentTarget,furn);if(!furn){if(mode=='top'&&!tops.e)tops.e=await img('t/e.jpg').catch(()=>null);if(!sets.e.length){const i=((Math.round(O.a)%N)+N)%N;sets.e[i]=await img(`e/${String(i).padStart(2,'0')}.jpg`).catch(()=>null);grab(sets.e,'e',4)}}wake()};
+for(const k in ST){const b=document.createElement('button');b.textContent=ST[k].n;b.dataset.k=k;press(b,k==spot);b.onclick=()=>goTo(k);$('#spots').append(b);const g=document.createElement('button');g.className='go';g.dataset.k=k;g.hidden=true;g.innerHTML='<i></i>';g.append(ST[k].n);g.onclick=()=>goTo(k);pins.append(g)}
+$('#bF').hidden=!ROOM.E;$('#views [data-v=top]').hidden=!ROOM.T;$('#ruler').hidden=!ROOM.T;if(Object.keys(ST).length<2)$('#spots').hidden=true;
+say('out');size();
+img('o/00.jpg').then(async i=>{sets.o[0]=i;const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(i,3,3,1,1,0,0,1,1);const q=x.getImageData(0,0,1,1).data;bg=`rgb(${q[0]},${q[1]},${q[2]})`;busy('');body.dataset.ready=1;wake();await grab(sets.o,'o',4);if(gl())pano(spot)}).catch(()=>busy('Nu s-a încărcat. Verifică internetul și reîncarcă pagina.'));
+}
+</script>
+</body>
+</html>
